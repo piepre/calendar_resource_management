@@ -5,6 +5,8 @@
 
 import type {
 	Building,
+	GroupOption,
+	RestrictionState,
 	NewResource,
 	NewRoom,
 	NewVehicle,
@@ -272,4 +274,23 @@ export async function updateVehicle(id: number, data: NewVehicle): Promise<Vehic
  */
 export async function deleteVehicle(id: number): Promise<void> {
 	await axios.delete(generateUrl(`${baseUrl}/vehicles/${id}`))
+}
+
+
+/** Fetch groups available for resource restrictions. */
+export async function fetchGroups(search = ''): Promise<GroupOption[]> {
+	const response = await axios.get<Array<{ id: string, displayName: string }>>(generateUrl(`${baseUrl}/groups`), { params: { search } })
+	return response.data.map((group) => ({ id: group.id, label: group.displayName }))
+}
+
+/** Fetch restriction settings for an entity. */
+export async function fetchRestrictions(entityType: string, id: number): Promise<RestrictionState> {
+	const response = await axios.get<RestrictionState>(generateUrl(`${baseUrl}/restrictions/${entityType}/${id}`))
+	return response.data
+}
+
+/** Replace restriction settings for an entity. */
+export async function updateRestrictions(entityType: string, id: number, state: RestrictionState): Promise<RestrictionState> {
+	const response = await axios.put<RestrictionState>(generateUrl(`${baseUrl}/restrictions/${entityType}/${id}`), state)
+	return response.data
 }

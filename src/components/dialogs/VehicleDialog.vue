@@ -9,13 +9,11 @@ import type { Building, NewVehicle, SelectOption, User, Vehicle } from '../../ty
 import { translate as t } from '@nextcloud/l10n'
 import { computed, ref, watch } from 'vue'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
-import NcSelect from '@nextcloud/vue/components/NcSelect'
 import NcSelectUsers from '@nextcloud/vue/components/NcSelectUsers'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import EntityDialog from './EntityDialog.vue'
 import { fetchUsers } from '../../services/adminService.ts'
 import { optionId, selectOptions } from '../../utils/entities.ts'
-import { VEHICLE_TYPES } from '../../utils/vehicles.ts'
 
 const open = defineModel<boolean>('open', { required: true })
 const props = defineProps<{
@@ -31,7 +29,7 @@ const name = ref('')
 const email = ref('')
 const vehicleMake = ref('')
 const vehicleModel = ref('')
-const vehicleType = ref<{ id: string, label: string } | null>(null)
+const vehicleType = ref('')
 const isElectric = ref(false)
 const range = ref('')
 const seatingCapacity = ref('')
@@ -41,12 +39,11 @@ const users = ref<User[]>([])
 const loadingUsers = ref(false)
 
 const buildingOptions = computed(() => selectOptions(props.buildings))
-const vehicleTypes = VEHICLE_TYPES.map((type) => ({ id: type.id, label: type.label() }))
 const canSubmit = computed(() => name.value.trim() !== ''
 	&& email.value.trim() !== ''
 	&& vehicleMake.value.trim() !== ''
 	&& vehicleModel.value.trim() !== ''
-	&& optionId(vehicleType.value) !== null
+	&& vehicleType.value.trim() !== ''
 	&& optionId(building.value) !== null
 	&& [range.value, seatingCapacity.value].every((value) => value === ''
 		|| (Number.isInteger(Number(value)) && Number(value) >= 0 && Number(value) <= 2147483647)))
@@ -78,7 +75,7 @@ async function fillForm(): Promise<void> {
 	email.value = vehicle?.email ?? ''
 	vehicleMake.value = vehicle?.vehicleMake ?? ''
 	vehicleModel.value = vehicle?.vehicleModel ?? ''
-	vehicleType.value = vehicleTypes.find((type) => type.id === (vehicle?.vehicleType ?? 'car')) ?? null
+	vehicleType.value = vehicle?.vehicleType ?? 'car'
 	isElectric.value = vehicle?.isElectric ?? false
 	range.value = vehicle?.range?.toString() ?? ''
 	seatingCapacity.value = vehicle?.seatingCapacity?.toString() ?? ''
@@ -112,7 +109,7 @@ function submit(): void {
 		name: name.value.trim(),
 		email: email.value.trim(),
 		buildingId: optionId(building.value),
-		vehicleType: optionId(vehicleType.value) ?? '',
+		vehicleType: vehicleType.value.trim(),
 		vehicleMake: vehicleMake.value.trim(),
 		vehicleModel: vehicleModel.value.trim(),
 		contactPersonUserId: optionId(contactPerson.value) ?? '',
@@ -154,10 +151,12 @@ function submit(): void {
 			:label="t('calendar_resource_management', 'Model')"
 			required />
 
-		<NcSelect
+		<NcTextField
 			v-model="vehicleType"
-			:inputLabel="t('calendar_resource_management', 'Vehicle type')"
-			:options="vehicleTypes" />
+			:label="t('calendar_resource_management', 'Vehicle type')"
+			:placeholder="t('calendar_resource_management', 'e.g. car, van, bicycle')"
+			maxlength="255"
+			required />
 
 		<NcSelect
 			v-model="building"
