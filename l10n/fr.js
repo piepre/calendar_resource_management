@@ -143,7 +143,10 @@ OC.L10N.register(
     "Unsupported resource type": "Type de ressource non pris en charge",
     "A selected group does not exist": "Un groupe sélectionné n’existe pas",
     "Type": "Type",
-    "Vehicle type must not exceed 255 characters": "Le type de véhicule ne doit pas dépasser 255 caractères"
+    "Vehicle type must not exceed 255 characters": "Le type de véhicule ne doit pas dépasser 255 caractères",
+    "Resource": "Ressource",
+    "Room": "Salle",
+    "Vehicle": "Véhicule",
+    "Loading…": "Chargement…"
 },
-    "nplurals=2; plural=(n > 1);"
-);
+    "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

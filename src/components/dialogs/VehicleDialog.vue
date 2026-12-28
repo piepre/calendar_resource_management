@@ -15,11 +15,13 @@ import NcTextField from '@nextcloud/vue/components/NcTextField'
 import EntityDialog from './EntityDialog.vue'
 import { fetchUsers } from '../../services/adminService.ts'
 import { optionId, selectOptions } from '../../utils/entities.ts'
+import { vehicleTypeLabel, vehicleTypeOptions } from '../../utils/vehicles.ts'
 
 const open = defineModel<boolean>('open', { required: true })
 const props = defineProps<{
 	vehicle: Vehicle | null
 	buildings: Building[]
+	vehicles: Vehicle[]
 	loading?: boolean
 }>()
 const emit = defineEmits<{
@@ -39,15 +41,56 @@ const contactPerson = ref<User | undefined>()
 const users = ref<User[]>([])
 const loadingUsers = ref(false)
 
+// Text in the type field that has not been picked from the list yet
+const typedVehicleType = ref('')
+
+const typeOptions = computed(() => vehicleTypeOptions(props.vehicles.map((vehicle) => vehicle.vehicleType ?? '')))
+const selectedType = computed({
+	get: () => vehicleType.value === ''
+		? null
+		: { id: vehicleType.value, label: vehicleTypeLabel(vehicleType.value) },
+	set: (option: { id: string } | null) => {
+		vehicleType.value = option?.id ?? ''
+	},
+})
+const typeTooLong = computed(() => vehicleType.value.trim().length > 255)
 const buildingOptions = computed(() => selectOptions(props.buildings))
 const canSubmit = computed(() => name.value.trim() !== ''
 	&& email.value.trim() !== ''
 	&& vehicleMake.value.trim() !== ''
 	&& vehicleModel.value.trim() !== ''
 	&& vehicleType.value.trim() !== ''
+	&& !typeTooLong.value
 	&& optionId(building.value) !== null
 	&& [range.value, seatingCapacity.value].every((value) => value === ''
 		|| (Number.isInteger(Number(value)) && Number(value) >= 0 && Number(value) <= 2147483647)))
+
+/**
+ * Turn typed text into a type option. Text naming a known type selects that
+ * type, so its stored value is used instead of the translated name.
+ *
+ * @param text The typed text
+ */
+function createTypeOption(text: string): { id: string, label: string } {
+	const value = text.trim()
+	const search = value.toLocaleLowerCase()
+	const known = typeOptions.value.find((option) => [option.id, option.label]
+		.some((name) => name.toLocaleLowerCase() === search))
+	return known ?? { id: value, label: value }
+}
+
+/**
+ * Keep typed text when the type field loses focus, for example by clicking
+ * on "Save" without pressing Enter first.
+ *
+ * @return Always true, to clear the search text afterwards
+ */
+function keepTypedType(): boolean {
+	if (typedVehicleType.value.trim() !== '') {
+		vehicleType.value = createTypeOption(typedVehicleType.value).id
+	}
+	return true
+}
 
 /**
  * Load the accounts to pick the contact person from. The endpoint limits the
@@ -72,6 +115,7 @@ async function searchUsers(search = ''): Promise<void> {
  */
 async function fillForm(): Promise<void> {
 	const vehicle = props.vehicle
+	typedVehicleType.value = ''
 	name.value = vehicle?.name ?? ''
 	email.value = vehicle?.email ?? ''
 	vehicleMake.value = vehicle?.vehicleMake ?? ''
@@ -152,12 +196,18 @@ function submit(): void {
 			:label="t('calendar_resource_management', 'Model')"
 			required />
 
-		<NcTextField
-			v-model="vehicleType"
-			:label="t('calendar_resource_management', 'Vehicle type')"
+		<NcSelect
+			v-model="selectedType"
+			:clearSearchOnBlur="keepTypedType"
+			:createOption="createTypeOption"
+			:inputLabel="t('calendar_resource_management', 'Vehicle type')"
+			:options="typeOptions"
 			:placeholder="t('calendar_resource_management', 'e.g. car, van, bicycle')"
-			maxlength="255"
-			required />
+			taggable
+			@search="typedVehicleType = $event" />
+		<p v-if="typeTooLong" role="alert">
+			{{ t('calendar_resource_management', 'Vehicle type must not exceed 255 characters') }}
+		</p>
 
 		<NcSelect
 			v-model="building"
