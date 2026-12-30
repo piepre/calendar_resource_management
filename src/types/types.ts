@@ -92,6 +92,7 @@ export interface NewResource {
 	email: string
 	resourceType: string
 	buildingId: number | null
+	contactPersonUserId: string
 }
 
 export interface Vehicle extends Resource {

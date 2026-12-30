@@ -352,7 +352,7 @@ class AdminController extends Controller {
 
 	#[AuthorizedAdminSetting(settings: AdminSettings::class)]
 	#[FrontpageRoute(verb: 'POST', url: '/admin/resources')]
-	public function createResource(string $name = '', ?int $buildingId = null, string $email = '', string $resourceType = 'default'): JSONResponse {
+	public function createResource(string $name = '', ?int $buildingId = null, string $email = '', string $resourceType = 'default', string $contactPersonUserId = ''): JSONResponse {
 		if (trim($name) === '') {
 			return $this->error($this->l10n->t('A name is required'), Http::STATUS_BAD_REQUEST);
 		}
@@ -362,9 +362,12 @@ class AdminController extends Controller {
 		if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
 			return $this->error($this->l10n->t('A valid email address is required'), Http::STATUS_BAD_REQUEST);
 		}
+		if ($contactPersonUserId !== '' && !$this->userManager->userExists($contactPersonUserId)) {
+			return $this->error($this->l10n->t('Selected contact person does not exist'), Http::STATUS_BAD_REQUEST);
+		}
 
 		try {
-			$resource = $this->resourceService->createResource($name, $buildingId, $email, $resourceType);
+			$resource = $this->resourceService->createResource($name, $buildingId, $email, $resourceType, $contactPersonUserId);
 		} catch (ServiceException $e) {
 			return $this->serviceError($e);
 		} catch (Throwable $e) {
@@ -380,7 +383,7 @@ class AdminController extends Controller {
 
 	#[AuthorizedAdminSetting(settings: AdminSettings::class)]
 	#[FrontpageRoute(verb: 'PUT', url: '/admin/resources/{id}')]
-	public function updateResource(int $id, string $name = '', ?int $buildingId = null, string $email = '', string $resourceType = 'default'): JSONResponse {
+	public function updateResource(int $id, string $name = '', ?int $buildingId = null, string $email = '', string $resourceType = 'default', string $contactPersonUserId = ''): JSONResponse {
 		if (trim($name) === '') {
 			return $this->error($this->l10n->t('A name is required'), Http::STATUS_BAD_REQUEST);
 		}
@@ -390,9 +393,12 @@ class AdminController extends Controller {
 		if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
 			return $this->error($this->l10n->t('A valid email address is required'), Http::STATUS_BAD_REQUEST);
 		}
+		if ($contactPersonUserId !== '' && !$this->userManager->userExists($contactPersonUserId)) {
+			return $this->error($this->l10n->t('Selected contact person does not exist'), Http::STATUS_BAD_REQUEST);
+		}
 
 		try {
-			$resource = $this->resourceService->updateResource($id, $name, $buildingId, $email, $resourceType);
+			$resource = $this->resourceService->updateResource($id, $name, $buildingId, $email, $resourceType, $contactPersonUserId);
 		} catch (DoesNotExistException) {
 			return $this->error($this->l10n->t('Resource does not exist'), Http::STATUS_NOT_FOUND);
 		} catch (ServiceException $e) {
