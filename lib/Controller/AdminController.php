@@ -501,8 +501,11 @@ class AdminController extends Controller {
 			return $this->error($this->l10n->t('A valid email address is required'), Http::STATUS_BAD_REQUEST);
 		}
 
-		if (!in_array($vehicleType, ['bicycle', 'scooter', 'motorbike', 'car', 'plane', 'helicopter', 'other'], true)) {
-			return $this->error($this->l10n->t('A valid vehicle type is required'), Http::STATUS_BAD_REQUEST);
+		if (trim($vehicleType) === '') {
+			return $this->error($this->l10n->t('A vehicle type is required'), Http::STATUS_BAD_REQUEST);
+		}
+		if (mb_strlen(trim($vehicleType)) > 255) {
+			return $this->error($this->l10n->t('Vehicle type must not exceed 255 characters'), Http::STATUS_BAD_REQUEST);
 		}
 		if (trim($vehicleMake) === '' || trim($vehicleModel) === '') {
 			// TRANSLATORS "Make" is the manufacturer of a vehicle, e.g. Volkswagen, and "model" its product name, e.g. Golf

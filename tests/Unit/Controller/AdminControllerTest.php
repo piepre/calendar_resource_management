@@ -551,7 +551,7 @@ class AdminControllerTest extends TestCase {
 		$valid = ['name' => 'Pool car', 'buildingId' => 1, 'email' => 'car@example.com', 'vehicleType' => 'car', 'vehicleMake' => 'Example', 'vehicleModel' => 'City'];
 		foreach ([
 			['name' => ' '], ['buildingId' => null], ['email' => 'invalid'],
-			['vehicleType' => 'invalid'], ['vehicleMake' => ' '], ['vehicleModel' => ' '],
+			['vehicleType' => ' '], ['vehicleType' => str_repeat('a', 256)], ['vehicleMake' => ' '], ['vehicleModel' => ' '],
 			['range' => -1], ['seatingCapacity' => -1], ['range' => 2147483648],
 			['seatingCapacity' => 2147483648], ['contactPersonUserId' => 'missing'],
 		] as $invalid) {
